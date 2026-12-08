@@ -1,7 +1,5 @@
 import mongoose from 'mongoose';
-import type { ILogger } from '../../application/ports/ILogger.js';
-
-let listenersRegistered = false;
+import { ILogger } from '../../application/ports/ILogger';
 
 export async function connectDatabase(
   uri: string,
@@ -9,17 +7,13 @@ export async function connectDatabase(
 ): Promise<void> {
   mongoose.set('strictQuery', true);
 
-  if (!listenersRegistered) {
-    mongoose.connection.on('error', (err: unknown) => {
-      logger.error('MongoDB runtime connection error', { err });
-    });
+  mongoose.connection.on('error', (err: unknown) => {
+    logger.error('MongoDB runtime connection error', { err });
+  });
 
-    mongoose.connection.on('disconnected', () => {
-      logger.warn('MongoDB connection disconnected');
-    });
-
-    listenersRegistered = true;
-  }
+  mongoose.connection.on('disconnected', () => {
+    logger.warn('MongoDB connection disconnected');
+  });
 
   await mongoose.connect(uri, {
     serverSelectionTimeoutMS: 10_000,

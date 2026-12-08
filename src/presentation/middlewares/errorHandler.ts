@@ -1,17 +1,17 @@
-import type {
+import {
   ErrorRequestHandler,
   NextFunction,
   Request,
   Response,
 } from 'express';
 import { ZodError } from 'zod';
-import type { ILogger } from '../../application/ports/ILogger.js';
+import { ILogger } from '../../application/ports/ILogger';
 import {
   DomainError,
+  DomainErrorCode,
   NotFoundError,
-  type DomainErrorCode,
-} from '../../domain/errors/DomainError.js';
-import { sendError } from '../http/response.js';
+} from '../../domain/errors/DomainError';
+import { sendError } from '../http/response';
 
 const DOMAIN_ERROR_STATUS_MAP: Readonly<Record<DomainErrorCode, number>> = {
   VALIDATION_ERROR: 400,
@@ -19,26 +19,19 @@ const DOMAIN_ERROR_STATUS_MAP: Readonly<Record<DomainErrorCode, number>> = {
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
-  INVALID_STATE_TRANSITION: 409,
   INTERNAL_ERROR: 500,
 };
 
-function isMalformedJsonError(err: unknown): boolean {
-  return (
-    err instanceof SyntaxError &&
-    'status' in err &&
-    err.status === 400 &&
-    'body' in err
-  );
-}
-
-function isPayloadTooLargeError(err: unknown): boolean {
-  return (
+function getHttpStatus(err: unknown): number | undefined {
+  if (
     typeof err === 'object' &&
     err !== null &&
-    'type' in err &&
-    err.type === 'entity.too.large'
-  );
+    'status' in err &&
+    typeof err.status === 'number'
+  ) {
+    return err.status;
+  }
+  return undefined;
 }
 
 export function notFoundHandler(
@@ -105,12 +98,13 @@ export function createGlobalErrorHandler(
       return;
     }
 
-    if (isMalformedJsonError(err)) {
+    const clientStatus = getHttpStatus(err);
+    if (clientStatus === 400) {
       sendError(res, 400, 'VALIDATION_ERROR', 'Malformed JSON payload');
       return;
     }
 
-    if (isPayloadTooLargeError(err)) {
+    if (clientStatus === 413) {
       sendError(
         res,
         413,

@@ -13,17 +13,12 @@ const envSchema = z.object({
       'MONGODB_URI must start with mongodb:// or mongodb+srv://',
     ),
   CLIENT_ORIGIN: z
+    .string()
     .url('CLIENT_ORIGIN must be a valid URL')
-    .refine((origin) => {
-      const parsed = new URL(origin);
-      return (
-        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
-        !origin.endsWith('/') &&
-        parsed.pathname === '/' &&
-        parsed.search === '' &&
-        parsed.hash === ''
-      );
-    }, 'CLIENT_ORIGIN must be an http(s) origin without a path, query, hash, or trailing slash'),
+    .refine(
+      (url) => !url.endsWith('/'),
+      'CLIENT_ORIGIN must not have a trailing slash',
+    ),
 });
 
 export type EnvConfig = Readonly<z.infer<typeof envSchema>>;
@@ -48,7 +43,7 @@ function loadEnv(): EnvConfig {
     process.exit(1);
   }
 
-  return Object.freeze(parsed.data);
+  return parsed.data;
 }
 
 export const env: EnvConfig = loadEnv();

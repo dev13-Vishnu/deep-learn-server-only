@@ -4,7 +4,6 @@ export type DomainErrorCode =
   | 'FORBIDDEN'
   | 'NOT_FOUND'
   | 'CONFLICT'
-  | 'INVALID_STATE_TRANSITION'
   | 'INTERNAL_ERROR';
 
 export abstract class DomainError extends Error {
@@ -17,18 +16,9 @@ export abstract class DomainError extends Error {
     details?: Record<string, unknown>,
   ) {
     super(message);
-    Object.setPrototypeOf(this, new.target.prototype);
-
     this.name = new.target.name;
     this.code = code;
-
-    if (details !== undefined) {
-      this.details = details;
-    }
-
-    if (typeof Error.captureStackTrace === 'function') {
-      Error.captureStackTrace(this, new.target);
-    }
+    this.details = details;
   }
 }
 
@@ -37,7 +27,7 @@ export class ValidationError extends DomainError {
     super('VALIDATION_ERROR', message, details);
   }
 }
- 
+
 export class UnauthorizedError extends DomainError {
   constructor(message: string, details?: Record<string, unknown>) {
     super('UNAUTHORIZED', message, details);
@@ -59,11 +49,5 @@ export class NotFoundError extends DomainError {
 export class ConflictError extends DomainError {
   constructor(message: string, details?: Record<string, unknown>) {
     super('CONFLICT', message, details);
-  }
-}
-
-export class InvalidStateTransitionError extends DomainError {
-  constructor(message: string, details?: Record<string, unknown>) {
-    super('INVALID_STATE_TRANSITION', message, details);
   }
 }

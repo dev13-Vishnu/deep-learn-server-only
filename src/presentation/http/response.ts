@@ -1,27 +1,17 @@
-import type { Response } from 'express';
+import { Response } from 'express';
 
 export interface ApiSuccessResponse<T> {
   success: true;
   data: T;
 }
 
-export interface PaginatedData<T> {
-  items: T[];
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
-export interface ApiErrorPayload {
-  code: string;
-  message: string;
-  details?: Record<string, unknown>;
-}
-
 export interface ApiErrorResponse {
   success: false;
-  error: ApiErrorPayload;
+  error: {
+    code: string;
+    message: string;
+    details?: Record<string, unknown>;
+  };
 }
 
 export function sendSuccess<T>(
@@ -29,19 +19,10 @@ export function sendSuccess<T>(
   data: T,
   statusCode = 200,
 ): Response<ApiSuccessResponse<T>> {
-  const payload: ApiSuccessResponse<T> = {
+  return res.status(statusCode).json({
     success: true,
     data,
-  };
-  return res.status(statusCode).json(payload);
-}
-
-export function sendPaginated<T>(
-  res: Response,
-  data: PaginatedData<T>,
-  statusCode = 200,
-): Response<ApiSuccessResponse<PaginatedData<T>>> {
-  return sendSuccess(res, data, statusCode);
+  });
 }
 
 export function sendError(
@@ -51,19 +32,12 @@ export function sendError(
   message: string,
   details?: Record<string, unknown>,
 ): Response<ApiErrorResponse> {
-  const error: ApiErrorPayload = {
-    code,
-    message,
-  };
-
-  if (details !== undefined) {
-    error.details = details;
-  }
-
-  const payload: ApiErrorResponse = {
+  return res.status(statusCode).json({
     success: false,
-    error,
-  };
-
-  return res.status(statusCode).json(payload);
+    error: {
+      code,
+      message,
+      details,
+    },
+  });
 }

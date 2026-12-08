@@ -1,18 +1,14 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import express, {
-  type Express,
-  type Request,
-  type Response,
-} from 'express';
+import express, { Express, Request, Response } from 'express';
 import helmet from 'helmet';
-import type { ILogger } from '../application/ports/ILogger.js';
-import { ForbiddenError } from '../domain/errors/DomainError.js';
-import { sendSuccess } from '../presentation/http/response.js';
+import { ILogger } from '../application/ports/ILogger';
+import { ForbiddenError } from '../domain/errors/DomainError';
+import { sendSuccess } from '../presentation/http/response';
 import {
   createGlobalErrorHandler,
   notFoundHandler,
-} from '../presentation/middlewares/errorHandler.js';
+} from '../presentation/middlewares/errorHandler';
 
 export interface CreateAppDependencies {
   readonly logger: ILogger;
@@ -44,9 +40,6 @@ export function createApp({
       credentials: true,
     }),
   );
-
-  // Payment webhooks (/api/v1/webhooks/*) will mount with express.raw() here in Module 5
-  // strictly BEFORE global express.json() to preserve raw request bytes for signature checks.
 
   app.use(express.json({ limit: '100kb' }));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));

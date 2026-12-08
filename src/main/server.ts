@@ -1,11 +1,11 @@
-import type { Server } from 'node:http';
+import { Server } from 'node:http';
 import {
   connectDatabase,
   disconnectDatabase,
-} from '../infrastructure/database/mongoose.js';
-import { JsonLogger } from '../infrastructure/logging/JsonLogger.js';
-import { createApp } from './app.js';
-import { env } from './config/env.js';
+} from '../infrastructure/database/mongoose';
+import { JsonLogger } from '../infrastructure/logging/JsonLogger';
+import { createApp } from './app';
+import { env } from './config/env';
 
 const isProduction = env.NODE_ENV === 'production';
 const logger = new JsonLogger(isProduction);
@@ -21,26 +21,8 @@ async function shutdown(signal: string, exitCode = 0): Promise<void> {
 
   logger.info('Initiating graceful shutdown', { signal });
 
-  const forceExitTimer = setTimeout(() => {
-    logger.error('Graceful shutdown timed out; forcing exit', { signal });
-    process.exit(1);
-  }, 10_000);
-  forceExitTimer.unref();
-
   try {
-    if (httpServer !== undefined) {
-      await new Promise<void>((resolve, reject) => {
-        httpServer?.close((err) => {
-          if (err !== undefined) {
-            reject(err);
-            return;
-          }
-          resolve();
-        });
-      });
-      logger.info('HTTP server stopped accepting connections');
-    }
-
+    httpServer?.close();
     await disconnectDatabase(logger);
     process.exit(exitCode);
   } catch (err: unknown) {
